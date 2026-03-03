@@ -1,0 +1,42 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Creates a cross-account IAM role for CodeCommit access.'
+
+Parameters:
+  SignalsAWSAccountId:
+    Type: String
+    Description: 'The AWS Account ID of your application (the one that will assume this role).'
+
+Resources:
+  AppCrossAccountRole:
+    Type: 'AWS::IAM::Role'
+    Properties:
+      RoleName: !Sub 'AppDeployerRole-${AWS::Region}'
+      # This section allows YOUR account to "Assume" this role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${SignalsAWSAccountId}:root'
+            Action: 'sts:AssumeRole'
+      
+      # This section defines what the role can do in the USER'S account
+      Policies:
+        - PolicyName: CodeCommitAccessPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'codecommit:BatchGet*'
+                  - 'codecommit:Get*'
+                  - 'codecommit:List*'
+                  - 'codecommit:GitPull'
+                  - 'codecommit:GitPush'
+                  - 'codecommit:DescribePullRequestEvents'
+                Resource: '*'
+
+Outputs:
+  RoleArn:
+    Description: 'The ARN of the role created'
+    Value: !GetAtt AppCrossAccountRole.Arn
